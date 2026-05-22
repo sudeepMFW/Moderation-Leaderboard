@@ -1,6 +1,6 @@
 import type { LeaderboardRow, TeamsResponse } from './types';
 
-const API_BASE = 'http://localhost:5000';
+const API_BASE = 'https://enterprise-mediafirewall-ai.millionvisions.ai:8000/leaderboard';
 
 export async function fetchLeaderboard(start: string, end: string): Promise<LeaderboardRow[]> {
   const res = await fetch(
