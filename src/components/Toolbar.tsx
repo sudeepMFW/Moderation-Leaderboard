@@ -1,33 +1,30 @@
 import { useState } from 'react';
-import type { RangePreset, LeaderboardRow } from '../types';
+import type { LeaderboardRow } from '../types';
+import type { DropdownDate } from '../utils';
 import { sendToTeams } from '../api';
 import DownloadDropdown from './DownloadDropdown';
 
 interface Props {
   startValue: string;
   endValue: string;
-  activePreset: RangePreset;
+  selectedDays: string[];
+  dropdownDates: DropdownDate[];
   onStartChange: (v: string) => void;
   onEndChange: (v: string) => void;
-  onPreset: (p: RangePreset) => void;
+  onDaysChange: (days: string[]) => void;
   onQuery: () => void;
   rows: LeaderboardRow[];
   onAlert: (msg: string, type: 'success' | 'error') => void;
+  onOpenAccuracyModal: () => void;
 }
 
-const presets: { key: RangePreset; label: string }[] = [
-  { key: '1h', label: '1 HR' },
-  { key: '2h', label: '2 HR' },
-  { key: '24h', label: '24 HR' },
-  { key: '7d', label: '7 DAY' },
-];
-
 export default function Toolbar({
-  startValue, endValue, activePreset,
-  onStartChange, onEndChange, onPreset, onQuery,
-  rows, onAlert,
+  startValue, endValue, selectedDays, dropdownDates,
+  onStartChange, onEndChange, onDaysChange, onQuery,
+  rows, onAlert, onOpenAccuracyModal,
 }: Props) {
   const [sending, setSending] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
 
   const handleTeams = async () => {
     setSending(true);
@@ -44,9 +41,115 @@ export default function Toolbar({
     }
   };
 
+  const toggleDay = (day: string) => {
+    let next: string[];
+    if (selectedDays.includes(day)) {
+      if (selectedDays.length === 1) return; // Prevent empty selection
+      next = selectedDays.filter(d => d !== day);
+    } else {
+      next = [...selectedDays, day];
+    }
+    onDaysChange(next);
+  };
+
   return (
     <div className="card toolbar">
       <div className="toolbar__filters">
+        <div className="field" style={{ position: 'relative' }}>
+          <label className="field__label">Select Days</label>
+          <div
+            className="field__input select-custom"
+            style={{
+              width: '180px',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              userSelect: 'none',
+              paddingRight: '10px',
+            }}
+            onClick={() => setDropdownOpen(!dropdownOpen)}
+          >
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {selectedDays.length === dropdownDates.length
+                ? 'All Days Selected'
+                : selectedDays.length === 1
+                  ? dropdownDates.find(d => d.value === selectedDays[0])?.label || selectedDays[0]
+                  : `${selectedDays.length} Days Selected`}
+            </span>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              style={{
+                width: '12px',
+                height: '12px',
+                transition: 'transform 0.2s',
+                transform: dropdownOpen ? 'rotate(180deg)' : 'none',
+                color: 'rgba(255,255,255,0.6)',
+              }}
+            >
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </div>
+
+          {dropdownOpen && (
+            <>
+              <div
+                style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 998 }}
+                onClick={() => setDropdownOpen(false)}
+              />
+              <div
+                className="card"
+                style={{
+                  position: 'absolute',
+                  top: '100%',
+                  left: 0,
+                  width: '240px',
+                  zIndex: 999,
+                  marginTop: '6px',
+                  background: 'rgba(10, 10, 24, 0.95)',
+                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                  boxShadow: '0 10px 30px rgba(0, 0, 0, 0.5)',
+                  maxHeight: '250px',
+                  overflowY: 'auto',
+                  padding: '8px 0',
+                }}
+              >
+                {dropdownDates.map(d => {
+                  const isChecked = selectedDays.includes(d.value);
+                  return (
+                    <div
+                      key={d.value}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        padding: '8px 16px',
+                        cursor: 'pointer',
+                        transition: 'background 0.2s',
+                        userSelect: 'none',
+                      }}
+                      className="dropdown-multiselect-item"
+                      onClick={() => toggleDay(d.value)}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        readOnly
+                        style={{ marginRight: '10px', cursor: 'pointer', accentColor: 'var(--accent-violet)' }}
+                      />
+                      <span style={{ fontSize: '0.85rem', color: isChecked ? '#fff' : 'rgba(255,255,255,0.6)' }}>
+                        {d.label}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
+
         <div className="field">
           <label className="field__label">Start</label>
           <input
@@ -69,18 +172,6 @@ export default function Toolbar({
           />
         </div>
 
-        <div className="presets">
-          {presets.map(p => (
-            <button
-              key={p.key}
-              className={`preset-chip${activePreset === p.key ? ' preset-chip--active' : ''}`}
-              onClick={() => onPreset(p.key)}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-
         <button className="btn btn--primary" onClick={onQuery}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <circle cx="11" cy="11" r="8" />
@@ -91,6 +182,17 @@ export default function Toolbar({
       </div>
 
       <div className="toolbar__actions">
+        <button
+          className="btn btn--accuracy"
+          onClick={onOpenAccuracyModal}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+            <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+          Moderation Result
+        </button>
+
         <button
           className="btn btn--teams"
           disabled={sending}
@@ -111,7 +213,12 @@ export default function Toolbar({
           )}
         </button>
 
-        <DownloadDropdown rows={rows} onAlert={onAlert} />
+        <DownloadDropdown
+          rows={rows}
+          onAlert={onAlert}
+          start={startValue}
+          end={endValue}
+        />
       </div>
     </div>
   );

@@ -5,6 +5,8 @@ interface Props {
   rows: LeaderboardRow[];
   loading: boolean;
   lastUpdated: string;
+  sortBy: 'speed' | 'accuracy';
+  onSortChange: (type: 'speed' | 'accuracy') => void;
 }
 
 function RankBadge({ rank }: { rank: number }) {
@@ -30,7 +32,7 @@ function Gauge({ value, color }: { value: number; color: string }) {
   );
 }
 
-export default function LeaderboardTable({ rows, loading, lastUpdated }: Props) {
+export default function LeaderboardTable({ rows, loading, lastUpdated, sortBy, onSortChange }: Props) {
   return (
     <div className="card lb-card">
       <div className="lb-card__header">
@@ -40,6 +42,28 @@ export default function LeaderboardTable({ rows, loading, lastUpdated }: Props) 
           </svg>
           <h2 className="lb-card__title">Performance Rankings</h2>
         </div>
+
+        {/* Dynamic Sort Controls */}
+        <div className="sort-controls">
+          <span className="sort-controls__label">Sort By:</span>
+          <div className="sort-controls__group">
+            <button
+              className={`sort-btn ${sortBy === 'speed' ? 'sort-btn--active' : ''}`}
+              onClick={() => onSortChange('speed')}
+              title="Sort descending by points/speed"
+            >
+              ⚡ Speed / Points
+            </button>
+            <button
+              className={`sort-btn ${sortBy === 'accuracy' ? 'sort-btn--active' : ''}`}
+              onClick={() => onSortChange('accuracy')}
+              title="Sort descending by moderation accuracy"
+            >
+              🎯 Accuracy
+            </button>
+          </div>
+        </div>
+
         <div className="lb-card__sync">
           <div className="pulse-dot" />
           <span className="lb-card__sync-text">
@@ -55,11 +79,11 @@ export default function LeaderboardTable({ rows, loading, lastUpdated }: Props) 
               <th className="rank-cell">Rank</th>
               <th>Moderator</th>
               <th>Batches</th>
-              <th>Avg Duration (s)</th>
-              <th>Real Retries</th>
               <th>Volume Score</th>
+              <th>Avg Duration (s)</th>
+              <th>Retry Count</th>
               <th>Speed Score</th>
-              <th>Accuracy Score</th>
+              <th>Total Moderated Accuracy</th>
               <th>Final Points</th>
             </tr>
           </thead>
@@ -101,11 +125,39 @@ export default function LeaderboardTable({ rows, loading, lastUpdated }: Props) 
                       </div>
                     </td>
                     <td><span className="tag">{r.batches}</span></td>
+                    <td><Gauge value={r.batchesScore} color="violet" /></td>
                     <td><span className="tag">{fmt(r.avg)}s</span></td>
-                    <td><span className="tag">{r.realRetries}</span></td>
-                    <td><Gauge value={r.batchesScore} color="cyan" /></td>
-                    <td><Gauge value={r.avgScore} color="violet" /></td>
-                    <td><Gauge value={r.retryScore} color="green" /></td>
+                    <td><span className="tag">{r.retryCount}</span></td>
+                    <td><Gauge value={r.avgScore} color="gold" /></td>
+                    <td className="accuracy-cell-container">
+                      {r.moderationAccuracy !== null ? (
+                        <div className="accuracy-container">
+                          <Gauge value={r.moderationAccuracy} color="green" />
+                          <span className="accuracy-sub">
+                            {r.batchesCorrect} / {r.batchesModerated} correct
+                          </span>
+
+                          {/* Beautiful Interactive Tooltip */}
+                          <div className="accuracy-tooltip">
+                            <div className="accuracy-tooltip__title">Accuracy Details</div>
+                            <div className="accuracy-tooltip__row">
+                              <span>Total Moderated:</span>
+                              <strong>{r.batchesModerated}</strong>
+                            </div>
+                            <div className="accuracy-tooltip__row">
+                              <span>Total Correct:</span>
+                              <strong>{r.batchesCorrect}</strong>
+                            </div>
+                            <div className="accuracy-tooltip__row">
+                              <span>Success Rate:</span>
+                              <strong style={{ color: 'var(--accent-green)' }}>{fmt(r.moderationAccuracy)}%</strong>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="tag tag--none">No data</span>
+                      )}
+                    </td>
                     <td><span className="score">{fmt(r.points)}</span></td>
                   </tr>
                 );

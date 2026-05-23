@@ -4,11 +4,14 @@ export interface LeaderboardRow {
   name: string;
   batches: number;
   avg: number;
-  realRetries: number;
+  retryCount: number;
   batchesScore: number;
   avgScore: number;
   retryScore: number;
   points: number;
+  moderationAccuracy: number | null;
+  batchesModerated: number;
+  batchesCorrect: number;
 }
 
 export interface TeamsResponse {
@@ -29,4 +32,3 @@ export interface Alert {
   id: number;
 }
 
-export type RangePreset = '1h' | '2h' | '24h' | '7d';

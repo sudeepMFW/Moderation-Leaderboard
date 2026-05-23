@@ -6,9 +6,11 @@ import type { LeaderboardRow } from '../types';
 interface Props {
   rows: LeaderboardRow[];
   onAlert: (msg: string, type: 'success' | 'error') => void;
+  start?: string;
+  end?: string;
 }
 
-export default function DownloadDropdown({ rows, onAlert }: Props) {
+export default function DownloadDropdown({ rows, onAlert, start, end }: Props) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -40,7 +42,7 @@ export default function DownloadDropdown({ rows, onAlert }: Props) {
           <button
             className="dropdown__item"
             onClick={() => {
-              window.location.href = getDownloadUrl('pos_pos');
+              window.location.href = getDownloadUrl('pos_pos', start, end);
               setOpen(false);
               onAlert('Downloading Positive→Positive CSV…', 'success');
             }}
@@ -48,14 +50,14 @@ export default function DownloadDropdown({ rows, onAlert }: Props) {
             <span className="dropdown__item-icon">🟢</span>
             <div className="dropdown__item-text">
               <span className="dropdown__item-title">Positive → Positive CSV</span>
-              <span className="dropdown__item-desc">Last 2 hours verified matches</span>
+              <span className="dropdown__item-desc">Selected time range verified matches</span>
             </div>
           </button>
 
           <button
             className="dropdown__item"
             onClick={() => {
-              window.location.href = getDownloadUrl('pos_neg');
+              window.location.href = getDownloadUrl('pos_neg', start, end);
               setOpen(false);
               onAlert('Downloading Positive→Negative CSV…', 'success');
             }}
@@ -63,7 +65,7 @@ export default function DownloadDropdown({ rows, onAlert }: Props) {
             <span className="dropdown__item-icon">🔴</span>
             <div className="dropdown__item-text">
               <span className="dropdown__item-title">Positive → Negative CSV</span>
-              <span className="dropdown__item-desc">Last 2 hours mismatch adjustments</span>
+              <span className="dropdown__item-desc">Selected time range mismatch adjustments</span>
             </div>
           </button>
 
